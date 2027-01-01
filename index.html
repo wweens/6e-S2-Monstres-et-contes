@@ -62,6 +62,35 @@
 @media print{.session .session-head{grid-template-columns:auto minmax(0,1fr) auto}}
 
 </style>
+<script id="seance-demandee">
+(() => {
+  const valeurs = new URLSearchParams(location.search).getAll('module');
+  if (valeurs.length !== 1 || !/^[1-9]\d?$/.test(valeurs[0]) || Number(valeurs[0]) > 10) return;
+  document.documentElement.dataset.seance = 's2s' + valeurs[0];
+})();
+</script>
+<style id="une-seance">
+html[data-seance] body > :not(main,.page-bg,.toast,script,style),
+html[data-seance] main > :not(#sessions),
+html[data-seance] main > #sessions > :not(.session),
+html[data-seance="s2s1"] main .session:not(#s2s1),
+html[data-seance="s2s2"] main .session:not(#s2s2),
+html[data-seance="s2s3"] main .session:not(#s2s3),
+html[data-seance="s2s4"] main .session:not(#s2s4),
+html[data-seance="s2s5"] main .session:not(#s2s5),
+html[data-seance="s2s6"] main .session:not(#s2s6),
+html[data-seance="s2s7"] main .session:not(#s2s7),
+html[data-seance="s2s8"] main .session:not(#s2s8),
+html[data-seance="s2s9"] main .session:not(#s2s9),
+html[data-seance="s2s10"] main .session:not(#s2s10) { display:none !important }
+html[data-seance] body main {
+  width:100%; max-width:1190px; margin:0 auto; padding:clamp(6px,1.4vw,16px);
+  box-sizing:border-box;
+}
+html[data-seance] main .session { margin:0; scroll-margin-top:0; min-width:0 }
+html[data-seance] .session-head, html[data-seance] .session-body { overflow-wrap:anywhere }
+
+</style>
 </head>
 <body>
   <img class="page-bg" src="assets/princesses-chipies.jpg?v=1" alt="" aria-hidden="true">
@@ -264,9 +293,9 @@
     function randomConjugation(tense){const verbs=Object.keys(conjugations[tense]);const verb=verbs[Math.floor(Math.random()*verbs.length)];const person=Math.floor(Math.random()*6);return {q:`Conjugue « ${verb} » ${tense==='passeSimple'?'au passé simple':'à l’imparfait'} avec « ${people[person]} » :`,a:conjugations[tense][verb][person]}}
     function randomStatic(kind){const bank=staticBanks[kind];const [q,a]=bank[Math.floor(Math.random()*bank.length)];return {q,a}}
     function makeTrainer(sessionKey,kind){const host=document.querySelector(`[data-key="${sessionKey}"] aside`);const box=document.createElement('div');box.className='trainer';host.insertBefore(box,host.querySelector('.actions'));let number=0,score=0,current,answered=false;
-      function draw(reset=false){if(reset){number=0;score=0}number++;answered=false;current=(kind==='imparfait'||kind==='passeSimple')?randomConjugation(kind):randomStatic(kind);box.innerHTML=`<div class="trainer-top"><span class="trainer-title">🎲 ${trainerNames[kind]}</span><span class="score">${score} / ${number-1}</span></div><div class="prompt">Question ${number}/5 — ${current.q}</div><input aria-label="Ta réponse" autocomplete="off" placeholder="Écris ta réponse…"><div class="trainer-buttons"><button class="check">Vérifier</button><button class="next" ${number>=5?'hidden':''}>Question suivante</button><button class="new-set" ${number<5?'hidden':''}>Nouvelle série</button></div><div class="trainer-feedback" aria-live="polite"></div><div class="answer-hint">Les accents et l’orthographe comptent.</div>`;
-        const input=box.querySelector('input'),feedback=box.querySelector('.trainer-feedback');input.addEventListener('keydown',e=>{if(e.key==='Enter')box.querySelector(answered?'.next:not([hidden]),.new-set:not([hidden])':'.check')?.click()});box.querySelector('.check').onclick=()=>{if(answered||!input.value.trim())return;answered=true;const ok=norm(input.value)===norm(current.a);if(ok)score++;feedback.className=`trainer-feedback ${ok?'ok':'no'}`;feedback.textContent=ok?'✓ Bravo !':`La bonne réponse était : ${current.a}.`;box.querySelector('.score').textContent=`${score} / ${number}`};box.querySelector('.next').onclick=()=>draw();box.querySelector('.new-set').onclick=()=>draw(true);input.focus()}
-      draw(true)
+      function draw(reset=false,focus=true){if(reset){number=0;score=0}number++;answered=false;current=(kind==='imparfait'||kind==='passeSimple')?randomConjugation(kind):randomStatic(kind);box.innerHTML=`<div class="trainer-top"><span class="trainer-title">🎲 ${trainerNames[kind]}</span><span class="score">${score} / ${number-1}</span></div><div class="prompt">Question ${number}/5 — ${current.q}</div><input aria-label="Ta réponse" autocomplete="off" placeholder="Écris ta réponse…"><div class="trainer-buttons"><button class="check">Vérifier</button><button class="next" ${number>=5?'hidden':''}>Question suivante</button><button class="new-set" ${number<5?'hidden':''}>Nouvelle série</button></div><div class="trainer-feedback" aria-live="polite"></div><div class="answer-hint">Les accents et l’orthographe comptent.</div>`;
+        const input=box.querySelector('input'),feedback=box.querySelector('.trainer-feedback');input.addEventListener('keydown',e=>{if(e.key==='Enter')box.querySelector(answered?'.next:not([hidden]),.new-set:not([hidden])':'.check')?.click()});box.querySelector('.check').onclick=()=>{if(answered||!input.value.trim())return;answered=true;const ok=norm(input.value)===norm(current.a);if(ok)score++;feedback.className=`trainer-feedback ${ok?'ok':'no'}`;feedback.textContent=ok?'✓ Bravo !':`La bonne réponse était : ${current.a}.`;box.querySelector('.score').textContent=`${score} / ${number}`};box.querySelector('.next').onclick=()=>draw();box.querySelector('.new-set').onclick=()=>draw(true);if(focus)input.focus()}
+      draw(true,!document.documentElement.dataset.seance)
     }
     [['s2','plural'],['s3','imparfait'],['s5','punctuation'],['s6','passeSimple'],['s8','types'],['s10','vocabulary']].forEach(x=>makeTrainer(...x));
     const media={
@@ -293,5 +322,23 @@
     document.querySelector('#reset').addEventListener('click',()=>{if(confirm('Effacer les séances cochées sur cet appareil ?')){progress.clear();localStorage.removeItem(key);update()}});
     update();
   </script>
+<script id="afficher-seance">
+(() => {
+  const id = document.documentElement.dataset.seance;
+  if (!id) return;
+  const seance = document.getElementById(id);
+  if (!seance || !seance.classList.contains('session')) {
+    delete document.documentElement.dataset.seance;
+    return;
+  }
+  // Les exercices sont maintenant initialisés. Conserver les références de progression.
+  document.querySelectorAll('main .session').forEach(s => {if (s !== seance) s.remove()});
+  const h = seance.querySelector('.session-head h2, .session-head h3');
+  if (h) {
+    document.title = h.textContent.trim() + ' · M. Weens';
+    document.querySelector('main').setAttribute('aria-label',h.textContent.trim());
+  }
+})();
+</script>
 </body>
 </html>
